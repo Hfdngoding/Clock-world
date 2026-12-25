@@ -359,6 +359,17 @@ function draw(){
 }
 let redraw,cloudTime=null;
 const CLOUD_URL="https://clouds.matteason.co.uk/images/2048x1024/clouds.jpg";
+// EUMETSAT infrared mosaic: cold cloud tops are bright, so keep only the bright pixels
+async function eumetsatClouds(){
+  const image=await loadImage("https://view.eumetsat.int/geoserver/wms?service=WMS&version=1.3.0&request=GetMap&layers=mumi:worldcloudmap_ir108&styles=&crs=CRS:84&bbox=-180,-90,180,90&width=2048&height=1024&format=image/jpeg&t="+Math.floor(Date.now()/6e5));
+  const canvas=document.createElement("canvas");canvas.width=2048;canvas.height=1024;
+  const context=canvas.getContext("2d");context.drawImage(image,0,0,2048,1024);
+  const data=context.getImageData(0,0,2048,1024),p=data.data;
+  for(let n=0;n<p.length;n+=4)p[n]=p[n+1]=p[n+2]=Math.max(0,(p[n]-100)*1.8);
+  context.putImageData(data,0,0);
+  texture(2,canvas);gl.uniform1f(uHas,1);$("awanImg").hidden=true;
+  cloudTime={w:Date.now(),terbit:false};statusNote.awan="awan";
+}
 async function clouds(){
   try{
     const r=await fetch(CLOUD_URL,{cache:"no-cache"});
@@ -369,6 +380,8 @@ async function clouds(){
     gl.uniform1f(uHas,1);$("awanImg").hidden=true;
     cloudTime={w:issued||Date.now(),terbit:!!issued};statusNote.awan="awan";
   }catch(e){
+    // second source: EUMETSAT directly
+    try{await eumetsatClouds();writeStatus();draw();return}catch(err){}
     if(cloudTime){writeStatus();return}  // the old image stays on screen
     const l=$("awanImg");
     l.onload=()=>{l.hidden=false;cloudTime=null;statusNote.awan="awan";writeStatus()};
@@ -576,19 +589,3 @@ $("bahasa").onchange=e=>setLanguage(e.target.value);
 let stored;try{stored=localStorage.getItem("jamdunia-bahasa")}catch(e){}
 setMode(initialMode);setLanguage(stored||navigator.language.slice(0,2));setInterval(tick,1000);start();
 
-// ===== NASA WORLDVIEW: yesterday's true-colour imagery (served by NASA GIBS) =====
-const wvImage=$("worldview"),wvButton=$("wvButton");
-let wvOn=readStore("worldclock-worldview")===true,wvDay="";
-function updateWorldview(){
-  wvButton.setAttribute("aria-pressed",wvOn);
-  wvButton.style.outline=wvOn?"2px solid #3b6cff":"";
-  if(!wvOn){wvImage.hidden=true;return}
-  // today's mosaic is still incomplete, so use the previous UTC day
-  const day=new Date(Date.now()-864e5).toISOString().slice(0,10);
-  if(day===wvDay){wvImage.hidden=false;return}
-  const next=new Image();
-  next.onload=()=>{wvDay=day;wvImage.src=next.src;wvImage.hidden=!wvOn;wvButton.textContent="NASA Worldview "+day};
-  next.src="https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=VIIRS_NOAA20_CorrectedReflectance_TrueColor&STYLES=&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH=2048&HEIGHT=1024&FORMAT=image/jpeg&TIME="+day;
-}
-wvButton.onclick=()=>{wvOn=!wvOn;writeStore("worldclock-worldview",wvOn||null);updateWorldview()};
-updateWorldview();setInterval(updateWorldview,36e5);

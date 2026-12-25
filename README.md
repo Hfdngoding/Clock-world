@@ -18,14 +18,12 @@ Keep all three in the same folder.
 | Data | Source | Refresh |
 |---|---|---|
 | Time zone rules and DST | moment-timezone (IANA) via jsDelivr | daily |
-| Clouds | clouds.matteason.co.uk | about every 3 hours |
+| Clouds | clouds.matteason.co.uk | about every 3 hours; EUMETSAT EUMETView is the backup source |
 | Snow | Open-Meteo (model estimate) | every 12 hours |
 | Zoom detail | NASA GIBS | on zoom |
-| NASA Worldview layer | NASA GIBS, VIIRS NOAA-20 true colour | previous UTC day, checked hourly |
 
 The device clock provides the current time. Day and night are computed in the browser.
 
 ## Notes
-- The Worldview layer is a daily satellite mosaic, not live video. It can show gaps and dark polar areas, and it covers the day/night view while switched on.
 - The city list is stored in the browser and in the page address (`#kota=...`). Bookmark the page to keep a backup.
 - Check the terms of each data provider before commercial use.
